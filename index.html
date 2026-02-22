@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>色彩战机</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #0a0a1a;
+            font-family: sans-serif;
+            touch-action: none;
+        }
+        
+        #gameContainer {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #gameCanvas {
+            display: block;
+        }
+        
+        /* UI */
+        #ui {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 100;
+            pointer-events: none;
+        }
+        
+        .ui-box {
+            background: rgba(0,0,0,0.7);
+            padding: 8px 12px;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+        }
+        
+        #energyBar {
+            width: 80px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+        
+        #energyDisplay {
+            height: 100%;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            width: 0%;
+            transition: width 0.2s;
+        }
+        
+        /* 控制按钮 */
+        #controls {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            display: flex;
+            justify-content: space-between;
+            padding: 0 15px;
+            z-index: 100;
+        }
+        
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 50px);
+            grid-template-rows: repeat(2, 50px);
+            gap: 5px;
+        }
+        
+        .dpad button {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.4);
+            background: rgba(255,255,255,0.15);
+            color: #fff;
+            font-size: 20px;
+        }
+        
+        .dpad button:active {
+            background: rgba(255,255,255,0.4);
+        }
+        
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .actions button {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.4);
+            font-size: 18px;
+        }
+        
+        .actions button:active {
+            transform: scale(0.95);
+        }
+        
+        #btnColor {
+            background: #fff;
+            color: #000;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        
+        #btnShoot {
+            background: rgba(255,80,80,0.9);
+            color: #fff;
+            font-size: 24px;
+        }
+        
+        #btnUltimate {
+            background: rgba(255,180,0,0.3);
+            color: #fff;
+            font-size: 20px;
+        }
+        
+        #btnUltimate.ready {
+            background: rgba(255,180,0,0.9);
+            box-shadow: 0 0 15px rgba(255,180,0,0.6);
+        }
+        
+        /* 菜单 */
+        #menu, #gameover {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,20,0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 200;
+            color: #fff;
+            text-align: center;
+            padding: 20px;
+        }
+        
+        #gameover {
+            display: none;
+        }
+        
+        h1 {
+            font-size: 36px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff, #58a6ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .subtitle {
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .start-btn {
+            background: linear-gradient(135deg, #58a6ff, #2255dd);
+            color: #fff;
+            border: none;
+            padding: 15px 50px;
+            font-size: 18px;
+            border-radius: 25px;
+            cursor: pointer;
+        }
+        
+        .instructions {
+            margin-top: 30px;
+            font-size: 13px;
+            color: #aaa;
+            line-height: 1.8;
+        }
+        
+        #finalScore {
+            font-size: 24px;
+            color: #58a6ff;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div class="ui-box"><span id="scoreDisplay">0</span> 分</div>
+            <div class="ui-box">
+                能量
+                <div id="energyBar"><div id="energyDisplay"></div></div>
+            </div>
+            <div class="ui-box"><span id="livesDisplay">❤❤❤</span></div>
+        </div>
+        
+        <div id="controls">
+            <div class="dpad">
+                <button id="btnLeft">◀</button>
+                <button id="btnUp">▲</button>
+                <button id="btnRight">▶</button>
+                <button style="visibility:hidden"></button>
+                <button id="btnDown">▼</button>
+                <button style="visibility:hidden"></button>
+            </div>
+            <div class="actions">
+                <button id="btnColor">白</button>
+                <button id="btnShoot">●</button>
+                <button id="btnUltimate">⚡</button>
+            </div>
+        </div>
+        
+        <div id="menu">
+            <h1>色彩战机</h1>
+            <p class="subtitle">Color Fighter</p>
+            <button class="start-btn" id="startBtn">开始游戏</button>
+            <div class="instructions">
+                ◀▲▼▶ 移动<br>
+                ● 射击<br>
+                白/黑 切换颜色<br>
+                ⚡ 大招（能量满时）<br><br>
+                同色子弹 → 吸收加能量<br>
+                异色子弹 → 受伤
+            </div>
+        </div>
+        
+        <div id="gameover">
+            <h1>游戏结束</h1>
+            <div id="finalScore">得分: 0</div>
+            <button class="start-btn" id="restartBtn">再来一次</button>
+        </div>
+    </div>
+    
+    <script src="game.js"></script>
+</body>
+</html>
